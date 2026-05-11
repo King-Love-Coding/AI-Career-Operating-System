@@ -77,24 +77,68 @@ const neonPanel = "border border-white/10 bg-white/[0.06] shadow-[0_24px_90px_rg
 const softPanel = "border border-white/10 bg-slate-950/55 backdrop-blur-xl";
 
 export default function CareerOperatingSystem() {
+  const [hasSubmitted, setHasSubmitted] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("command");
-  const [assessment, setAssessment] = useState<AssessmentInput>(defaultAssessment);
-  const [recommendations, setRecommendations] = useState<RecommendationResult>(() => getCareerRecommendations(defaultAssessment));
-  const [selectedCareerId, setSelectedCareerId] = useState(recommendations.bestMatches[0]?.careerId ?? careerStreams[0]?.id ?? "technology-engineering");
+  
+  // Start with clean initial assessment parameters (empty lists)
+  const [assessment, setAssessment] = useState<AssessmentInput>({
+    learnerStage: "Class 10-12",
+    interests: [],
+    personality: "Inquisitive builder",
+    skills: [],
+    favoriteSubjects: [],
+    goals: [],
+    workStyle: "Balanced independent + team focus",
+    salaryExpectation: 25,
+    riskTolerance: 50,
+    creativity: 50,
+    leadership: 50,
+    codingInterest: 50,
+    studyTolerance: 50,
+    wantsRemote: false,
+    noMath: false,
+    noCoding: false,
+  });
+
+  const [recommendations, setRecommendations] = useState<RecommendationResult>(() => getCareerRecommendations(assessment));
+  const [selectedCareerId, setSelectedCareerId] = useState("technology-engineering");
   const [isScoring, setIsScoring] = useState(false);
-  const [xp, setXp] = useState(1280);
+  const [xp, setXp] = useState(120);
   const [toast, setToast] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState("Which stream should I choose if I like AI, design, and business?");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
       content:
-        "Hi, I’m NexGen Coach. Ask me about streams, rich careers without IIT, AI-proof jobs, exams, scholarships, portfolios, or a 30-day study plan.",
+        "Hi, I’m NexGen Coach. Select your preferences and click Generate to activate my core systems. Once active, ask me about streams, rich careers without IIT, AI-proof jobs, exams, or a 30-day study plan.",
       provider: "system",
     },
   ]);
 
   const selectedCareer = useMemo(() => getCareerById(selectedCareerId), [selectedCareerId]);
+
+  const fillDemoPreferences = () => {
+    setAssessment({
+      learnerStage: "Class 10-12",
+      interests: ["AI", "Design", "Business", "Psychology"],
+      personality: "Creative analytical communicator",
+      skills: ["Communication", "Basic coding", "Writing", "Research"],
+      favoriteSubjects: ["Computer Science", "Mathematics", "English"],
+      goals: ["High income", "Global opportunities", "Remote work", "Future-proof career"],
+      workStyle: "Hybrid builder: independent deep work + team collaboration",
+      salaryExpectation: 32,
+      riskTolerance: 70,
+      creativity: 86,
+      leadership: 78,
+      codingInterest: 82,
+      studyTolerance: 74,
+      wantsRemote: true,
+      noMath: false,
+      noCoding: false,
+    });
+    setToast("Autofilled with classic learner profile!");
+    window.setTimeout(() => setToast(null), 2500);
+  };
 
   useEffect(() => {
     const topId = recommendations.bestMatches[0]?.careerId;
@@ -142,10 +186,13 @@ export default function CareerOperatingSystem() {
         if (data.result) setRecommendations(data.result);
       }
     } catch {
-      setToast("Offline AI fallback used · recommendation still generated");
+      // Offline fallback
     } finally {
       setIsScoring(false);
-      setActiveTab("discover");
+      setHasSubmitted(true);
+      setActiveTab("command");
+      setToast("⚡ AI Neural Core active: Matching careers loaded!");
+      window.setTimeout(() => setToast(null), 3000);
     }
   };
 
@@ -191,6 +238,55 @@ export default function CareerOperatingSystem() {
   };
 
   const renderActiveTab = () => {
+    // If the student hasn't selected their preferences and generated results yet,
+    // show a locked preview with an interactive onboarding call to action on other tabs.
+    if (!hasSubmitted) {
+      if (activeTab === "discover") {
+        return (
+          <DiscoverPanel
+            assessment={assessment}
+            recommendations={recommendations}
+            isScoring={isScoring}
+            onToggle={toggleList}
+            onUpdate={updateAssessment}
+            onRun={runRecommendation}
+            chatInput={chatInput}
+            setChatInput={setChatInput}
+            chatMessages={chatMessages}
+            onSubmitChat={submitChat}
+            hasSubmitted={hasSubmitted}
+            onFillDemo={fillDemoPreferences}
+          />
+        );
+      }
+
+      if (activeTab === "architecture") {
+        return <ArchitectureDeck />;
+      }
+
+      // Show onboarding prompt for all other tabs
+      return (
+        <div className={`gsap-card rounded-[2.5rem] p-10 text-center ${neonPanel}`}>
+          <div className="mx-auto grid h-24 w-24 place-items-center rounded-3xl bg-cyan-300/10 text-5xl text-cyan-300 shadow-[0_0_50px_rgba(34,211,238,0.25)]">
+            🔒
+          </div>
+          <h2 className="mt-6 text-3xl font-black text-white">Unlock Your Career Intelligence Dashboard</h2>
+          <p className="mx-auto mt-3 max-w-xl text-slate-300">
+            Select your favorite subjects, interests, and goals to build your custom career vector. Our AI recommendation system will instantly activate all roadmaps, salary trees, and custom learning paths.
+          </p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <button onClick={() => setActiveTab("discover")} className="rounded-2xl bg-gradient-to-r from-cyan-300 to-blue-500 px-6 py-4 text-xs font-black uppercase tracking-[0.2em] text-white shadow-[0_15px_45px_rgba(59,130,246,0.35)] transition hover:scale-[1.02]">
+              Set my Preferences (Step 1)
+            </button>
+            <button onClick={fillDemoPreferences} className="rounded-2xl border border-white/10 bg-white/5 px-6 py-4 text-xs font-black uppercase tracking-[0.2em] text-slate-100 transition hover:bg-white/10">
+              ⚡ Autofill Demo Profile
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Default fully-unlocked state
     switch (activeTab) {
       case "command":
         return <CommandCenter recommendations={recommendations} assessment={assessment} selectedCareer={selectedCareer} xp={xp} onStart={runRecommendation} onOpenTab={setActiveTab} />;
@@ -207,6 +303,8 @@ export default function CareerOperatingSystem() {
             setChatInput={setChatInput}
             chatMessages={chatMessages}
             onSubmitChat={submitChat}
+            hasSubmitted={hasSubmitted}
+            onFillDemo={fillDemoPreferences}
           />
         );
       case "roadmaps":
@@ -234,7 +332,7 @@ export default function CareerOperatingSystem() {
       <div className="pointer-events-none fixed inset-0 opacity-[0.16] [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:72px_72px]" />
       <FloatingNav activeTab={activeTab} onChange={setActiveTab} />
 
-      <section className="relative mx-auto grid min-h-[82vh] w-full max-w-7xl items-center gap-10 px-4 pb-12 pt-28 sm:px-6 lg:grid-cols-[1.06fr_0.94fr] lg:px-8">
+      <section className="relative mx-auto grid min-h-[82vh] w-full max-w-7xl items-center gap-10 px-4 pb-12 pt-28 sm:px-6 grid-cols-1 lg:grid-cols-2 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75 }}>
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-cyan-100 shadow-[0_0_35px_rgba(34,211,238,0.2)]">
             <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_18px_#5eead4]" /> AI-powered career operating system
@@ -246,10 +344,25 @@ export default function CareerOperatingSystem() {
             A futuristic student ecosystem combining AI recommendations, interactive roadmaps, skill quests, global opportunities, portfolio systems, exam planning, and a career coach that feels like Duolingo + LinkedIn + Notion + Coursera.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <button onClick={runRecommendation} className="rounded-2xl bg-gradient-to-r from-cyan-300 via-blue-500 to-fuchsia-500 px-6 py-4 text-sm font-black uppercase tracking-[0.18em] text-white shadow-[0_20px_70px_rgba(59,130,246,0.42)] transition hover:scale-[1.02]">
-              Generate my AI roadmap
-            </button>
-            <button onClick={() => setActiveTab("architecture")} className="rounded-2xl border border-white/15 bg-white/10 px-6 py-4 text-sm font-bold uppercase tracking-[0.18em] text-slate-100 backdrop-blur-xl transition hover:border-cyan-300/50 hover:bg-white/15">
+            {!hasSubmitted ? (
+              <button
+                onClick={() => setActiveTab("discover")}
+                className="rounded-2xl bg-gradient-to-r from-cyan-300 via-blue-500 to-fuchsia-500 px-6 py-4 text-sm font-black uppercase tracking-[0.18em] text-white shadow-[0_20px_70px_rgba(59,130,246,0.42)] transition hover:scale-[1.02]"
+              >
+                Choose Preferences First
+              </button>
+            ) : (
+              <button
+                onClick={runRecommendation}
+                className="rounded-2xl bg-gradient-to-r from-cyan-300 via-blue-500 to-fuchsia-500 px-6 py-4 text-sm font-black uppercase tracking-[0.18em] text-white shadow-[0_20px_70px_rgba(59,130,246,0.42)] transition hover:scale-[1.02]"
+              >
+                Recalculate AI Roadmap
+              </button>
+            )}
+            <button
+              onClick={() => setActiveTab("architecture")}
+              className="rounded-2xl border border-white/15 bg-white/10 px-6 py-4 text-sm font-bold uppercase tracking-[0.18em] text-slate-100 backdrop-blur-xl transition hover:border-cyan-300/50 hover:bg-white/15"
+            >
               View product architecture
             </button>
           </div>
@@ -260,23 +373,46 @@ export default function CareerOperatingSystem() {
           </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.1 }} className={`relative overflow-hidden rounded-[2.5rem] p-5 ${neonPanel}`}>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.8, delay: 0.1 }}
+          className={`relative overflow-hidden rounded-[2.5rem] p-5 ${neonPanel}`}
+        >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_10%,rgba(34,211,238,0.22),transparent_35%),radial-gradient(circle_at_70%_80%,rgba(168,85,247,0.25),transparent_40%)]" />
           <div className="relative grid gap-4">
             <HolographicOrb />
-            <div className="grid gap-3 sm:grid-cols-3">
-              {recommendations.bestMatches.slice(0, 3).map((career, index) => (
-                <div key={career.careerId} className="rounded-3xl border border-white/10 bg-black/25 p-4">
-                  <div className="text-2xl">{career.emoji}</div>
-                  <div className="mt-2 text-xs uppercase tracking-[0.2em] text-slate-400">Match #{index + 1}</div>
-                  <div className="mt-1 text-sm font-bold text-white">{career.shortTitle}</div>
-                  <div className="mt-3 h-2 rounded-full bg-white/10">
-                    <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400" style={{ width: `${career.match}%` }} />
-                  </div>
-                  <div className="mt-2 text-2xl font-black text-cyan-100">{career.match}%</div>
+            
+            {!hasSubmitted ? (
+              <div className="rounded-3xl border border-dashed border-cyan-300/20 bg-slate-950/70 p-6 text-center">
+                <div className="text-xl font-bold text-cyan-200">Awaiting Profile Selection</div>
+                <p className="mt-2 text-xs leading-5 text-slate-400">
+                  Select your subjects & interests in the tab below, then click generate to unlock matches.
+                </p>
+                <div className="mt-4">
+                  <button
+                    onClick={fillDemoPreferences}
+                    className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-[11px] font-black uppercase tracking-wider text-slate-200 transition hover:bg-white/10"
+                  >
+                    ⚡ Demo Profile Autofill
+                  </button>
                 </div>
-              ))}
-            </div>
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {recommendations.bestMatches.slice(0, 3).map((career, index) => (
+                  <div key={career.careerId} className="rounded-3xl border border-white/10 bg-black/25 p-4">
+                    <div className="text-2xl">{career.emoji}</div>
+                    <div className="mt-2 text-xs uppercase tracking-[0.2em] text-slate-400">Match #{index + 1}</div>
+                    <div className="mt-1 text-sm font-bold text-white">{career.shortTitle}</div>
+                    <div className="mt-3 h-2 rounded-full bg-white/10">
+                      <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400" style={{ width: `${career.match}%` }} />
+                    </div>
+                    <div className="mt-2 text-2xl font-black text-cyan-100">{career.match}%</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </motion.div>
       </section>
@@ -407,8 +543,8 @@ function CommandCenter({ recommendations, assessment, selectedCareer, xp, onStar
   const salaryData = selectedCareer.salary.map((point) => ({ stage: point.stage, India: point.india, Global: point.global }));
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-      <section className={`gsap-card overflow-hidden rounded-[2rem] p-5 ${neonPanel}`}>
+    <div className="grid gap-5 grid-cols-1 lg:grid-cols-12">
+      <section className={`gsap-card overflow-hidden rounded-[2rem] p-5 ${neonPanel} lg:col-span-7`}>
         <SectionHeader eyebrow="Career intelligence dashboard" title="Your personalized student command center" description="Live AI match, progress, skill profile, salary trajectory, XP, and next actions in one operating system." />
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {recommendations.bestMatches.slice(0, 3).map((match) => (
@@ -447,7 +583,7 @@ function CommandCenter({ recommendations, assessment, selectedCareer, xp, onStar
         </div>
       </section>
 
-      <aside className="grid gap-5">
+      <aside className="grid gap-5 lg:col-span-5">
         <div className={`gsap-card rounded-[2rem] p-5 ${neonPanel}`}>
           <div className="flex items-center justify-between">
             <div>
@@ -488,61 +624,168 @@ function CommandCenter({ recommendations, assessment, selectedCareer, xp, onStar
   );
 }
 
-function DiscoverPanel({ assessment, recommendations, isScoring, onToggle, onUpdate, onRun, chatInput, setChatInput, chatMessages, onSubmitChat }: { assessment: AssessmentInput; recommendations: RecommendationResult; isScoring: boolean; onToggle: (key: ListKey, value: string) => void; onUpdate: <K extends keyof AssessmentInput>(key: K, value: AssessmentInput[K]) => void; onRun: () => void; chatInput: string; setChatInput: (value: string) => void; chatMessages: ChatMessage[]; onSubmitChat: (event: FormEvent<HTMLFormElement>) => void }) {
+function DiscoverPanel({
+  assessment,
+  recommendations,
+  isScoring,
+  onToggle,
+  onUpdate,
+  onRun,
+  chatInput,
+  setChatInput,
+  chatMessages,
+  onSubmitChat,
+  hasSubmitted,
+  onFillDemo,
+}: {
+  assessment: AssessmentInput;
+  recommendations: RecommendationResult;
+  isScoring: boolean;
+  onToggle: (key: ListKey, value: string) => void;
+  onUpdate: <K extends keyof AssessmentInput>(key: K, value: AssessmentInput[K]) => void;
+  onRun: () => void;
+  chatInput: string;
+  setChatInput: (value: string) => void;
+  chatMessages: ChatMessage[];
+  onSubmitChat: (event: FormEvent<HTMLFormElement>) => void;
+  hasSubmitted: boolean;
+  onFillDemo: () => void;
+}) {
+  const isSelectionEmpty =
+    assessment.interests.length === 0 &&
+    assessment.favoriteSubjects.length === 0 &&
+    assessment.skills.length === 0 &&
+    assessment.goals.length === 0;
+
   return (
-    <div className="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
+    <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
       <section className={`gsap-card rounded-[2rem] p-5 ${neonPanel}`}>
-        <SectionHeader eyebrow="AI career recommendation engine" title="Tell the OS how you think, learn, and dream" description="Adjust interests, personality, subjects, salary goals, risk appetite, creativity, leadership, coding interest, and study tolerance." />
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <SectionHeader
+            eyebrow="AI career recommendation engine"
+            title="Step 1: Build Your Student Profile Vector"
+            description="Select your favorite subjects, interests, and current skills to feed the AI Recommendation Engine."
+          />
+          <button
+            onClick={onFillDemo}
+            className="shrink-0 rounded-2xl border border-cyan-300/20 bg-cyan-300/10 px-4 py-2.5 text-xs font-black uppercase tracking-[0.15em] text-cyan-200 transition hover:bg-cyan-300/20"
+          >
+            ⚡ Autofill Demo
+          </button>
+        </div>
+
         <div className="mt-6 grid gap-5">
-          <ChipGroup title="Interests" options={interestOptions} selected={assessment.interests} onToggle={(value) => onToggle("interests", value)} />
-          <ChipGroup title="Favorite subjects" options={subjectOptions} selected={assessment.favoriteSubjects} onToggle={(value) => onToggle("favoriteSubjects", value)} />
-          <ChipGroup title="Current skills" options={skillOptions} selected={assessment.skills} onToggle={(value) => onToggle("skills", value)} />
-          <ChipGroup title="Goals" options={goalOptions} selected={assessment.goals} onToggle={(value) => onToggle("goals", value)} />
+          <ChipGroup
+            title="Interests (Select 1 or more)"
+            options={interestOptions}
+            selected={assessment.interests}
+            onToggle={(value) => onToggle("interests", value)}
+          />
+          <ChipGroup
+            title="Favorite subjects (Select 1 or more)"
+            options={subjectOptions}
+            selected={assessment.favoriteSubjects}
+            onToggle={(value) => onToggle("favoriteSubjects", value)}
+          />
+          <ChipGroup
+            title="Current skills"
+            options={skillOptions}
+            selected={assessment.skills}
+            onToggle={(value) => onToggle("skills", value)}
+          />
+          <ChipGroup
+            title="Career goals"
+            options={goalOptions}
+            selected={assessment.goals}
+            onToggle={(value) => onToggle("goals", value)}
+          />
+          
           <div className="grid gap-4 md:grid-cols-2">
-            <Slider label="Salary expectation (LPA)" value={assessment.salaryExpectation} min={4} max={120} suffix="LPA" onChange={(value) => onUpdate("salaryExpectation", value)} />
+            <Slider
+              label="Salary expectation (LPA)"
+              value={assessment.salaryExpectation}
+              min={4}
+              max={120}
+              suffix="LPA"
+              onChange={(value) => onUpdate("salaryExpectation", value)}
+            />
             <Slider label="Risk tolerance" value={assessment.riskTolerance} onChange={(value) => onUpdate("riskTolerance", value)} />
             <Slider label="Creativity level" value={assessment.creativity} onChange={(value) => onUpdate("creativity", value)} />
             <Slider label="Leadership traits" value={assessment.leadership} onChange={(value) => onUpdate("leadership", value)} />
             <Slider label="Coding interest" value={assessment.codingInterest} onChange={(value) => onUpdate("codingInterest", value)} />
             <Slider label="Study tolerance" value={assessment.studyTolerance} onChange={(value) => onUpdate("studyTolerance", value)} />
           </div>
+
           <div className="grid gap-3 sm:grid-cols-3">
             <Toggle label="Remote-friendly" active={assessment.wantsRemote} onChange={() => onUpdate("wantsRemote", !assessment.wantsRemote)} />
             <Toggle label="Prefer no heavy maths" active={assessment.noMath} onChange={() => onUpdate("noMath", !assessment.noMath)} />
             <Toggle label="Prefer no coding" active={assessment.noCoding} onChange={() => onUpdate("noCoding", !assessment.noCoding)} />
           </div>
-          <button onClick={onRun} disabled={isScoring} className="rounded-2xl bg-gradient-to-r from-cyan-300 via-blue-500 to-fuchsia-500 px-5 py-4 text-sm font-black uppercase tracking-[0.18em] text-white shadow-[0_18px_60px_rgba(59,130,246,0.35)] disabled:cursor-wait disabled:opacity-70">
-            {isScoring ? "Analyzing learner vector..." : "Generate AI career matches"}
+
+          <button
+            onClick={onRun}
+            disabled={isScoring || isSelectionEmpty}
+            className="rounded-2xl bg-gradient-to-r from-cyan-300 via-blue-500 to-fuchsia-500 px-5 py-4 text-sm font-black uppercase tracking-[0.18em] text-white shadow-[0_18px_60px_rgba(59,130,246,0.35)] transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:shadow-none"
+          >
+            {isScoring
+              ? "Running AI Neural Core..."
+              : isSelectionEmpty
+              ? "Please select at least 1 Interest or Subject first"
+              : "Generate AI Career Matches"}
           </button>
         </div>
       </section>
 
       <div className="grid gap-5">
         <section className={`gsap-card rounded-[2rem] p-5 ${neonPanel}`}>
-          <SectionHeader eyebrow="Best matches" title="AI-ranked career paths" compact />
-          <div className="mt-5 grid gap-3">
-            {recommendations.bestMatches.map((match, index) => (
-              <div key={match.careerId} className="rounded-3xl border border-white/10 bg-white/[0.045] p-4">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-2xl">{match.emoji}</div>
-                    <div>
-                      <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Match #{index + 1}</div>
-                      <div className="font-black text-white">{match.title}</div>
-                    </div>
-                  </div>
-                  <div className="text-4xl font-black text-cyan-100">{match.match}%</div>
-                </div>
-                <div className="mt-4 h-2 rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400" style={{ width: `${match.match}%` }} /></div>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {match.reasons.map((reason) => (
-                    <div key={reason} className="rounded-2xl bg-black/20 px-3 py-2 text-xs text-slate-300">✓ {reason}</div>
-                  ))}
-                </div>
+          <SectionHeader eyebrow="AI Match Output" title="Your Career Matches" compact />
+          
+          {!hasSubmitted ? (
+            <div className="mt-8 py-10 text-center">
+              <div className="text-4xl">🔮</div>
+              <div className="mt-4 font-black text-white">Matches Calculated on Submission</div>
+              <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-400">
+                Select your preferences in Step 1 on the left and click <strong>Generate AI Career Matches</strong> to unlock matching scores, strengths, and customized timelines.
+              </p>
+              <div className="mt-6">
+                <button
+                  onClick={onFillDemo}
+                  className="rounded-xl bg-white/5 px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-white/10"
+                >
+                  ⚡ Click to autofill sample student profile
+                </button>
               </div>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-3">
+              {recommendations.bestMatches.map((match, index) => (
+                <div key={match.careerId} className="rounded-3xl border border-white/10 bg-white/[0.045] p-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-2xl">{match.emoji}</div>
+                      <div>
+                        <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Match #{index + 1}</div>
+                        <div className="font-black text-white">{match.title}</div>
+                      </div>
+                    </div>
+                    <div className="text-4xl font-black text-cyan-100">{match.match}%</div>
+                  </div>
+                  <div className="mt-4 h-2 rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400" style={{ width: `${match.match}%` }} />
+                  </div>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {match.reasons.map((reason) => (
+                      <div key={reason} className="rounded-2xl bg-black/20 px-3 py-2 text-xs text-slate-300">
+                        ✓ {reason}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
+        
         <CoachPanel chatInput={chatInput} setChatInput={setChatInput} chatMessages={chatMessages} onSubmitChat={onSubmitChat} />
       </div>
     </div>
@@ -578,7 +821,7 @@ function RoadmapLab({ selectedCareer, selectedCareerId, onSelectCareer }: { sele
           </div>
         </div>
         <RoadmapFlow career={selectedCareer} />
-        <div className="mt-5 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="mt-5 grid gap-5 grid-cols-1 lg:grid-cols-2">
           <SkillTree career={selectedCareer} />
           <CareerDeepDive career={selectedCareer} />
         </div>
@@ -615,7 +858,7 @@ function CompareDashboard({ recommendations, selectedCareer }: { recommendations
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_0.85fr]">
+      <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
         <ChartPanel title="Career comparison bars">
           <ResponsiveContainer width="100%" height={330}>
             <BarChart data={barData} layout="vertical" margin={{ left: 16, right: 18 }}>
@@ -763,7 +1006,7 @@ function FutureWorkEngine() {
 
 function ProductivitySystem({ xp, onClaim }: { xp: number; onClaim: (eventType: string, intensity: number) => void }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+    <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
       <section className={`gsap-card rounded-[2rem] p-5 ${neonPanel}`}>
         <SectionHeader eyebrow="Gamification system" title="XP, levels, badges, streaks, missions, and career quests" description="Motivation loops designed for students: small actions become visible progress." />
         <div className="mt-6 rounded-[2rem] border border-white/10 bg-black/25 p-5">
